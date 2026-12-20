@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AR Price Scanner</title>
+  </head>
+  <body>
+    <h1>AR Price Scanner</h1>
+    <p id="status">Ready. Replace API_BASE_URL with your Render URL.</p>
+    <input id="photo" type="file" accept="image/*" capture="environment" />
+    <pre id="output"></pre>
+    <script>
+      const API_BASE_URL = "https://your-scanner-api.onrender.com";
+      const statusEl = document.getElementById("status");
+      const outputEl = document.getElementById("output");
+      const photoEl = document.getElementById("photo");
+
+      async function openLookupCard(imageBase64, mimeType) {
+        statusEl.textContent = "Waking scanner server / looking up item...";
+        const res = await fetch(`${API_BASE_URL}/api/lookup`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64, mimeType, locale: navigator.language || "en-US" })
+        });
+        const data = await res.json();
+        outputEl.textContent = JSON.stringify(data, null, 2);
+        statusEl.textContent = res.ok ? "Done." : "Lookup error.";
+      }
+
+      photoEl.addEventListener("change", () => {
+        const file = photoEl.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = String(reader.result).split(",")[1] || "";
+          openLookupCard(base64, file.type || "image/jpeg");
+        };
+        reader.readAsDataURL(file);
+      });
+    </script>
+  </body>
+</html>
