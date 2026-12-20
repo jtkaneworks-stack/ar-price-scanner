@@ -37,13 +37,16 @@
      item = null;
    }
 
-   outputEl.textContent = item
-     ? [
-         `Name: ${item.name || ""}`,
-         `Brand: ${item.brand \vert{}\vert{} ""}`, `Category: ${item.category || ""}`,
-         `Price: ${item.estimatedPriceRange \vert{}\vert{} ""}`, `Notes: ${item.notes || ""}`,
-       ].join("\n")
-     : JSON.stringify(data, null, 2);
+   
+    outputEl.textContent = item
+  ? [
+      `Name: ${item.name || ""}`,
+      `Brand: ${item.brand || ""}`,
+      `Category: ${item.category || ""}`,
+      `Price: ${item.estimatedPriceRange || ""}`,
+      `Notes: ${item.notes || ""}`,
+    ].join("\n")
+  : JSON.stringify(data, null, 2);
    statusEl.textContent = res.ok ? "Done." : "Lookup error.";
       }
 
