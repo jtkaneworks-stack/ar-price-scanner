@@ -12,7 +12,15 @@
 <button id="scan-btn" type="button" disabled>Scan Photo</button>
     <h1>AR Price Scanner</h1>
     <p id="status">Ready.</p>
-    
+    <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/ar-price-scanner/sw.js", {
+        scope: "/ar-price-scanner/"
+      });
+    });
+  }
+</script>
     <pre id="output"></pre>
     <script>
       const API_BASE_URL = "https://ar-price-scanner-api.onrender.com";
