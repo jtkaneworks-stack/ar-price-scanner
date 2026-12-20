@@ -56,7 +56,7 @@ app.post("/api/lookup", async (req, res) => {
             {
               parts: [
                 {
-                  text: `Identify the main product in this image for locale ${locale}. Return concise JSON with fields: name, brand, category, estimatedPriceRange, notes.`
+                  text: `Identify the main product in this image for locale ${locale}. Return concise JSON with fields: name, brand, category, PriceRange, notes.`
                 },
                 {
                   inlineData: {
