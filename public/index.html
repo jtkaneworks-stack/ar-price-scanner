@@ -2,12 +2,43 @@
 <html lang="en">
   <head><link rel="manifest" href="./manifest.json" />
 <meta name="theme-color" content="#111111" />
-    
+    <style>
+  .result-card {
+    margin: 12px 0 0;
+    border: 1px solid #d4d4d8;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .result-row {
+    display: grid;
+    grid-template-columns: 105px 1fr;
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid #e4e4e7;
+  }
+  .result-row:first-child {
+    border-top: 0;
+  }
+  .result-row dt {
+    font-weight: 600;
+    color: #52525b;
+  }
+  .result-row dd {
+    margin: 0;
+    color: #111827;
+    word-break: break-word;
+  }
+</style>
+
+
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AR Price Scanner</title>
   </head>
   <body>
+    <dl id="output" class="result-card" aria-live="polite"></dl>
     <input id="photo" type="file" accept="image/*" capture="environment" />
 <button id="scan-btn" type="button" disabled>Scan Photo</button>
     <h1>AR Price Scanner</h1>
@@ -21,46 +52,71 @@
     });
   }
 </script>
-    <pre id="output"></pre>
+    
     <script>
       const API_BASE_URL = "https://ar-price-scanner-api.onrender.com";
       const statusEl = document.getElementById("status");
       const outputEl = document.getElementById("output");
       const photoEl = document.getElementById("photo");
       const scanBtn = document.getElementById("scan-btn");
-      async function openLookupCard(imageBase64, mimeType) {
-        statusEl.textContent = "Waking scanner server / looking up item...";
-        const res = await fetch(`${API_BASE_URL}/api/lookup`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ imageBase64, mimeType, locale: navigator.language || "en-US" })
-        });
-       const data = await res.json();
-   const raw = String(data?.result || "")
-     .replace(/^```json\s*/i, "")
-     .replace(/^```\s*/i, "")
-     .replace(/\s*```$/i, "")
-     .trim();
+     async function openLookupCard(imageBase64, mimeType) {
+  statusEl.textContent = "Waking scanner server / looking up item...";
+  outputEl.replaceChildren();
 
-   let item = null;
-   try {
-     item = JSON.parse(raw);
-   } catch {
-     item = null;
-   }
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/lookup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        imageBase64,
+        mimeType,
+        locale: navigator.language || "en-US"
+      })
+    });
 
-   
-    outputEl.textContent = item
-  ? [
-      `Name: ${item.name || ""}`,
-      `Brand: ${item.brand || ""}`,
-      `Category: ${item.category || ""}`,
-      `Price: ${item.estimatedPriceRange || ""}`,
-      `Notes: ${item.notes || ""}`,
-    ].join("\n")
-  : JSON.stringify(data, null, 2);
-   statusEl.textContent = res.ok ? "Done." : "Lookup error.";
+    const rawText = await res.text();
+    let data = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
+
+    if (!res.ok) {
+      const serverMsg =
+        (data && (data.error || data.message)) ||
+        rawText.slice(0, 200) ||
+        `HTTP ${res.status}`;
+      throw new Error(`Lookup failed (${res.status}): ${serverMsg}`);
+    }
+
+    if (!data) {
+      throw new Error("Server returned an empty or non-JSON response.");
+    }
+
+    let payload = data;
+    if (typeof data.result === "string") {
+      const cleaned = data.result
+        .replace(/^```json\s*/i, "")
+        .replace(/^```\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+      try {
+        payload = JSON.parse(cleaned);
+      } catch {
+        payload = data;
       }
+    }
+
+    renderLookupRows(payload);
+    statusEl.textContent = "Done.";
+  } catch (err) {
+    console.error("Lookup error:", err);
+    statusEl.textContent = "Lookup error.";
+    renderErrorRow(err instanceof Error ? err.message : String(err));
+  }
+}
+       
 
      let selectedFile = null;
 
@@ -68,7 +124,69 @@ photoEl.addEventListener("change", () => {
   selectedFile = photoEl.files?.[0] || null;
   scanBtn.disabled = !selectedFile;
 });
+const FIELDS = [
+  { label: "Name", keys: ["name", "Name", "title"] },
+  { label: "Brand", keys: ["brand", "Brand"] },
+  { label: "Category", keys: ["category", "Category"] },
+  { label: "Price", keys: ["price", "Price", "priceRange", "price_range"] },
+  { label: "Notes", keys: ["notes", "Notes", "description", "summary"] }
+];
 
+function pickField(source, keys) {
+  if (!source || typeof source !== "object") return "";
+  for (const key of keys) {
+    const val = source[key];
+    if (val !== undefined && val !== null && String(val).trim() !== "") {
+      return Array.isArray(val) ? val.join(", ") : String(val).trim();
+    }
+  }
+  return "";
+}
+
+function renderLookupRows(data) {
+  const target = data && typeof data.item === "object" ? data.item : data;
+  outputEl.replaceChildren();
+
+  let renderedCount = 0;
+  for (const field of FIELDS) {
+    const value = pickField(target, field.keys);
+    if (!value) continue;
+
+    const row = document.createElement("div");
+    row.className = "result-row";
+
+    const dt = document.createElement("dt");
+    dt.textContent = field.label;
+
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+
+    row.append(dt, dd);
+    outputEl.appendChild(row);
+    renderedCount += 1;
+  }
+
+  if (renderedCount === 0) {
+    const pre = document.createElement("pre");
+    pre.textContent = JSON.stringify(data, null, 2);
+    outputEl.appendChild(pre);
+  }
+}
+
+function renderErrorRow(message) {
+  outputEl.replaceChildren();
+  const row = document.createElement("div");
+  row.className = "result-row";
+
+  const dt = document.createElement("dt");
+  dt.textContent = "Error";
+
+  const dd = document.createElement("dd");
+  dd.textContent = message;
+
+  row.append(dt, dd);
+  outputEl.appendChild(row);
+}
 scanBtn.addEventListener("click", () => {
   if (!selectedFile) return;
   const file = selectedFile;
