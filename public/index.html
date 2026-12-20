@@ -23,9 +23,28 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imageBase64, mimeType, locale: navigator.language || "en-US" })
         });
-        const data = await res.json();
-        outputEl.textContent = JSON.stringify(data, null, 2);
-        statusEl.textContent = res.ok ? "Done." : "Lookup error.";
+       const data = await res.json();
+   const raw = String(data?.result || "")
+     .replace(/^```json\s*/i, "")
+     .replace(/^```\s*/i, "")
+     .replace(/\s*```$/i, "")
+     .trim();
+
+   let item = null;
+   try {
+     item = JSON.parse(raw);
+   } catch {
+     item = null;
+   }
+
+   outputEl.textContent = item
+     ? [
+         `Name: ${item.name || ""}`,
+         `Brand: ${item.brand \vert{}\vert{} ""}`, `Category: ${item.category || ""}`,
+         `Price: ${item.estimatedPriceRange \vert{}\vert{} ""}`, `Notes: ${item.notes || ""}`,
+       ].join("\n")
+     : JSON.stringify(data, null, 2);
+   statusEl.textContent = res.ok ? "Done." : "Lookup error.";
       }
 
       photoEl.addEventListener("change", () => {
