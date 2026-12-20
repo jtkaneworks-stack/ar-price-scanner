@@ -6,16 +6,18 @@
     <title>AR Price Scanner</title>
   </head>
   <body>
+    <input id="photo" type="file" accept="image/*" capture="environment" />
+<button id="scan-btn" type="button" disabled>Scan Photo</button>
     <h1>AR Price Scanner</h1>
     <p id="status">Ready.</p>
-    <input id="photo" type="file" accept="image/*" capture="environment" />
+    
     <pre id="output"></pre>
     <script>
       const API_BASE_URL = "https://ar-price-scanner-api.onrender.com";
       const statusEl = document.getElementById("status");
       const outputEl = document.getElementById("output");
       const photoEl = document.getElementById("photo");
-
+      const scanBtn = document.getElementById("scan-btn");
       async function openLookupCard(imageBase64, mimeType) {
         statusEl.textContent = "Waking scanner server / looking up item...";
         const res = await fetch(`${API_BASE_URL}/api/lookup`, {
@@ -50,16 +52,29 @@
    statusEl.textContent = res.ok ? "Done." : "Lookup error.";
       }
 
-      photoEl.addEventListener("change", () => {
-        const file = photoEl.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const base64 = String(reader.result).split(",")[1] || "";
-          openLookupCard(base64, file.type || "image/jpeg");
-        };
-        reader.readAsDataURL(file);
-      });
+     let selectedFile = null;
+
+photoEl.addEventListener("change", () => {
+  selectedFile = photoEl.files?.[0] || null;
+  scanBtn.disabled = !selectedFile;
+});
+
+scanBtn.addEventListener("click", () => {
+  if (!selectedFile) return;
+  const file = selectedFile;
+  const reader = new FileReader();
+  scanBtn.disabled = true;
+  reader.onload = async () => {
+    const base64 = String(reader.result).split(",")[1] || "";
+    try {
+      await openLookupCard(base64, file.type || "image/jpeg");
+    } finally {
+      scanBtn.disabled = false;
+      photoEl.value = "";
+    }
+  };
+  reader.readAsDataURL(file);
+});
     </script>
   </body>
 </html>
