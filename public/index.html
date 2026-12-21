@@ -41,7 +41,8 @@
     <img id="scanPreview" alt="Scanned item" style="display:none;max-width:240px;border-radius:8px;margin-bottom:12px;" />
     <dl id="output" class="result-card" aria-live="polite"></dl>
     <input id="photo" type="file" accept="image/*" capture="environment" />
-<button id="scan-btn" type="button" disabled>Scan Photo</button>
+    <button id="clear-scan-btn" type="button">Clear</button>
+    <button id="scan-btn" type="button" disabled>Scan Photo</button>
     <h1>AR Price Scanner</h1>
     <p id="status">Ready.</p>
     <script>
@@ -59,7 +60,7 @@
       const statusEl = document.getElementById("status");
       const outputEl = document.getElementById("output");
       const photoEl = document.getElementById("photo");
-      const scanBtn = document.getElementById("scan-btn");
+      const scanBtn = document.getElementById("scan-btn"); 
      const scanPreviewEl = document.getElementById("scanPreview");
 let currentPreviewUrl = null;
 
@@ -221,6 +222,16 @@ scanBtn.addEventListener("click", () => {
     }
   };
   reader.readAsDataURL(file);
+});
+      const clearScanBtn = document.getElementById("clear-scan-btn");
+
+clearScanBtn?.addEventListener("click", () => {
+  selectedFile = null;
+  photoEl.value = "";
+  scanBtn.disabled = true;
+  setScanPreview(null);
+  outputEl.replaceChildren();
+  statusEl.textContent = "Ready.";
 });
     </script>
   </body>
