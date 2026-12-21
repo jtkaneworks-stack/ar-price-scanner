@@ -29,20 +29,52 @@
     margin: 0;
     color: #111827;
     word-break: break-word;
-  }
-</style>
+  }.scan-controls input[type="file"] {
+  flex: 1 1 220px;
+  font-size: 0.95rem;
+  color: inherit;
+}
+#scan-btn,
+#clear-scan-btn {
+  padding: 9px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}#scan-btn {
+  border: 0;
+  background: #2563eb;
+  color: #fff;
+}
+
+#scan-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+    </style>
 
 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AR Price Scanner</title>
+
+
+
+
+
+
+
+    
   </head>
   <body>
     <img id="scanPreview" alt="Scanned item" style="display:none;max-width:240px;border-radius:8px;margin-bottom:12px;" />
     <dl id="output" class="result-card" aria-live="polite"></dl>
+    <div class="scan-controls">
     <input id="photo" type="file" accept="image/*" capture="environment" />
     <button id="clear-scan-btn" type="button">Clear</button>
     <button id="scan-btn" type="button" disabled>Scan Photo</button>
+    </div>
+   
     <h1>AR Price Scanner</h1>
     <p id="status">Ready.</p>
     <script>
