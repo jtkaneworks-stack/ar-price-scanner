@@ -38,6 +38,7 @@
     <title>AR Price Scanner</title>
   </head>
   <body>
+    <img id="scanPreview" alt="Scanned item" style="display:none;max-width:240px;border-radius:8px;margin-bottom:12px;" />
     <dl id="output" class="result-card" aria-live="polite"></dl>
     <input id="photo" type="file" accept="image/*" capture="environment" />
 <button id="scan-btn" type="button" disabled>Scan Photo</button>
@@ -59,6 +60,23 @@
       const outputEl = document.getElementById("output");
       const photoEl = document.getElementById("photo");
       const scanBtn = document.getElementById("scan-btn");
+     const scanPreviewEl = document.getElementById("scanPreview");
+let currentPreviewUrl = null;
+
+function setScanPreview(file) {
+  if (currentPreviewUrl) {
+    URL.revokeObjectURL(currentPreviewUrl);
+    currentPreviewUrl = null;
+  }
+  if (!file) {
+    scanPreviewEl.removeAttribute("src");
+    scanPreviewEl.style.display = "none";
+    return;
+  }
+  currentPreviewUrl = URL.createObjectURL(file);
+  scanPreviewEl.src = currentPreviewUrl;
+  scanPreviewEl.style.display = "block";
+}
      async function openLookupCard(imageBase64, mimeType) {
   statusEl.textContent = "Waking scanner server / looking up item...";
   outputEl.replaceChildren();
@@ -190,6 +208,7 @@ function renderErrorRow(message) {
 scanBtn.addEventListener("click", () => {
   if (!selectedFile) return;
   const file = selectedFile;
+  setScanPreview(file);
   const reader = new FileReader();
   scanBtn.disabled = true;
   reader.onload = async () => {
@@ -202,6 +221,7 @@ scanBtn.addEventListener("click", () => {
     }
   };
   reader.readAsDataURL(file);
+});
 });
     </script>
   </body>
